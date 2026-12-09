@@ -5,6 +5,31 @@ Semua perubahan penting pada Appbase dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.4.1] — 2026-11-28
+
+### Diperbaiki
+
+- **Pemasangan baru hanya menerima satu entri menu.** Hasil clone v1.4.0 bisa
+  masuk, lalu tidak punya jalan ke mana pun: permission lengkap 35, tetapi
+  menunya hanya berisi Categories.
+
+  Tiga hal bertumpuk. Seed tidak pernah membuat menu sama sekali — di
+  lingkungan uji menu dibuat manual sejak awal, sehingga lubang ini tidak
+  terlihat berbulan-bulan. Migrasi Appearance sengaja berhenti bila
+  `/settings` belum ada, dan di pemasangan baru memang tidak pernah ada.
+  Terakhir, cadangan menu statis di sidebar hanya aktif bila tabel benar-benar
+  kosong, sehingga satu baris dari migrasi Categories sudah cukup
+  mematikannya.
+
+  Kini `seed_menus()` membuat menu baku dan dicocokkan berdasarkan `path`,
+  jadi pemasangan yang sudah memilikinya tidak tergandakan. Migrasi
+  menyertainya agar pemasangan yang terlanjur dibuat dari v1.4.0 ikut
+  tertolong tanpa menunggu penyalaan ulang.
+
+- **Menu Management masih memakai `menu.manage`.** Slug itu dipecah menjadi
+  CRUD pada v1.3 dan tidak lagi memberi hak baca, sehingga gerbangnya tidak
+  pernah cocok. Migrasi memperbaruinya menjadi `menu.read`.
+
 ## [1.4.0] — 2026-10-27
 
 Dua tambahan yang mengubah Appbase dari aplikasi contoh menjadi template yang
