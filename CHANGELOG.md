@@ -5,6 +5,73 @@ Semua perubahan penting pada Appbase dicatat di berkas ini.
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id/1.1.0/),
 dan proyek ini memakai [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.4.2] — 2026-12-13
+
+Rilis perbaikan. Sumbernya satu tinjauan independen atas Category Management
+yang menemukan enam cacat serius: semuanya lolos dari 26 test, sabotage, dan
+verifikasi browser, karena ditinjau oleh penulisnya sendiri. Tiap perbaikan
+ditinjau ulang sebelum digabung, dan tinjauan itu sendiri menemukan cacat
+lanjutan di Roles.
+
+### Perlu dilakukan saat memperbarui
+
+```
+alembic upgrade head
+```
+
+Dua migrasi data: `a1c2e3d4f5b6` (nama modul audit) dan `b2d3f4a5c6e7`
+(slug role yang kosong). Keduanya hanya menyentuh baris yang salah dan aman
+dijalankan ulang.
+
+### Diperbaiki — Category Management
+
+- **Error 500 di PostgreSQL untuk nama panjang.** Nama boleh 150 karakter,
+  kolom kode hanya 100. SQLite di test tidak menegakkan panjang VARCHAR,
+  sehingga semua test lolos. Kode kini dipotong sesuai kolom; `icon` dan
+  `color` dibatasi di request (#103).
+- **Kategori anak tidak bisa dipindah ke root**, dan `description`/`icon`/
+  `color` tidak bisa dikosongkan: `null` yang dikirim disamakan dengan field
+  yang tidak dikirim. Salah tempat induk menjadi permanen (#104).
+- **Group yang dinonaktifkan tetap mengisi picker** fitur lain. Kini picker
+  menerima daftar kosong (bukan 404, agar form pemakai tidak ikut rusak);
+  kode group yang salah ketik tetap 404 (#105).
+- **Men-deprecate induk tidak menyembunyikan turunannya.** Kini satu cabang
+  ikut tersembunyi; memulihkan induk mengembalikan persis yang disembunyikan,
+  dan anak yang di-deprecate dengan alasannya sendiri tetap demikian.
+  Memulihkan anak di bawah induk yang masih deprecated ditolak (409), dan
+  layar menjelaskan induk mana yang harus dipulihkan lebih dulu (#106, FE #87).
+- **Kegagalan audit hilang tanpa jejak** (`contextlib.suppress`). Kini tercatat
+  sebagai ERROR; perubahan yang sudah tersimpan tetap dijawab 200, termasuk
+  bila koneksi database putus saat pemulihan (#107).
+- **Dua permintaan serentak dengan kode yang sama menghasilkan 500.** Di
+  PostgreSQL staging, 2 dari 100 permintaan gagal begitu. Kini 409, dengan
+  pesan yang membedakan kode duplikat dari data terkait yang terhapus
+  bersamaan; berlaku juga saat memindah induk (#108).
+- **Audit kategori tercatat sebagai `categorys`**, sehingga filter
+  `categories` tidak menemukan apa pun. Baris lama dimigrasikan (#116).
+
+### Diperbaiki — Roles
+
+- **Nama role di atas 100 karakter menghasilkan 500.** Membatasi nama saja
+  tidak cukup: `"İ".lower()` menjadi dua karakter, sehingga nama 100 karakter
+  bisa menghasilkan slug 199 karakter. Slug kini dipotong sendiri (#109).
+- **Nama tanpa huruf atau angka** (`!!!`) tersimpan dengan slug kosong, lalu
+  nama simbol berikutnya ditolak "sudah ada". Kini 400 dengan pesan yang
+  jelas; baris lama diberi slug unik lewat migrasi (#118, #121).
+- **Race slug unik pada create, update, dan duplicate menghasilkan 500.**
+  Kini 409; menduplikasi role yang izinnya terhapus bersamaan tidak lagi
+  disebut "nama sudah ada" (#118).
+
+### Batasan yang diketahui
+
+- Nama role yang seluruhnya beraksara non-Latin (mis. `中文`) ditolak, karena
+  slug hanya menyerap a-z dan 0-9. Kategori bernama non-Latin perlu kode yang
+  diisi manual.
+- Pola audit yang ditelan masih ada di 28 tempat lain, termasuk generator
+  modul CRUD (#114) — dijadwalkan untuk v1.4.3.
+- Filter Module di halaman Audit Logs tidak cocok dengan modul yang ditulis
+  backend: audit Category dan Profile tidak bisa difilter (FE #89) — v1.4.3.
+
 ## [1.4.1] — 2026-11-28
 
 ### Diperbaiki
